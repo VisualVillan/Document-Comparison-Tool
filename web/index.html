@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thesis Version Compare</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231f6fd0'/><text x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='Segoe UI'>C</text></svg>">
+</head>
+<body>
+<div id="app">
+
+  <!-- -------------------------------------------------------- title bar -->
+  <div class="titlebar">
+    <div class="logo">C</div>
+    <div class="title" id="titleText">Thesis Version Compare</div>
+    <div class="subtitle" id="titleSub">no documents loaded</div>
+    <div class="spacer"></div>
+    <div class="subtitle">Word (.docx) &middot; PowerPoint (.pptx) &middot; text</div>
+  </div>
+
+  <!-- ------------------------------------------------------------ ribbon -->
+  <div class="ribbon">
+    <div class="rgroup">
+      <div class="rrow">
+        <button class="btn" id="btnNew" title="Start a fresh comparison">
+          <span class="ico">&#128459;</span><span class="lbl">New<br>comparison</span>
+        </button>
+        <button class="btn" id="btnRecompare" title="Compare again with the current options (F5)" disabled>
+          <span class="ico">&#8635;</span><span class="lbl">Recompare</span>
+        </button>
+      </div>
+      <div class="rlabel">Comparison</div>
+    </div>
+
+    <div class="rgroup">
+      <div class="rrow">
+        <div class="seg" id="viewSeg">
+          <button data-view="all" class="on">All</button>
+          <button data-view="changes">Changes only</button>
+        </div>
+        <div class="dropdown">
+          <button class="btn" id="btnOptions" title="What to ignore while comparing">
+            <span class="ico">&#9881;</span><span class="lbl">Options</span>
+          </button>
+          <div class="menu" id="optionsMenu" hidden>
+            <div class="hint">While comparing, ignore:</div>
+            <label><input type="checkbox" id="optWs" checked> Whitespace and line breaks</label>
+            <label><input type="checkbox" id="optCase"> Upper / lower case</label>
+            <label><input type="checkbox" id="optAccents"> Accents and diacritics</label>
+            <label><input type="checkbox" id="optPunct"> Punctuation marks</label>
+            <label><input type="checkbox" id="optNum"> List numbering (1., a), -)</label>
+            <div class="sep"></div>
+            <label><input type="checkbox" id="optNotes"> Include speaker notes (PPT)</label>
+            <label><input type="checkbox" id="optNoTables"> Skip tables</label>
+            <div class="sep"></div>
+            <label><input type="checkbox" id="optMono"> Show in monospaced font</label>
+          </div>
+        </div>
+      </div>
+      <div class="rlabel">View</div>
+    </div>
+
+    <div class="rgroup">
+      <div class="rrow">
+        <button class="btn" id="btnPrev" title="Previous change (F7)" disabled>
+          <span class="ico">&#9650;</span><span class="lbl">Previous</span>
+        </button>
+        <button class="btn" id="btnNext" title="Next change (F8)" disabled>
+          <span class="ico">&#9660;</span><span class="lbl">Next</span>
+        </button>
+        <button class="btn" id="btnFind" title="Find text (Ctrl+F)" disabled>
+          <span class="ico">&#128269;</span><span class="lbl">Find</span>
+        </button>
+      </div>
+      <div class="rlabel">Changes <span id="blockPos"></span></div>
+    </div>
+
+    <div class="rgroup">
+      <div class="rrow">
+        <button class="btn" id="btnNotes" title="Comments left inside the Word documents" disabled>
+          <span class="ico">&#128172;</span><span class="lbl">Comments <span class="badge zero" id="notesBadge">0</span></span>
+        </button>
+      </div>
+      <div class="rlabel">Review</div>
+    </div>
+
+    <div class="rgroup">
+      <div class="rrow">
+        <button class="btn" id="btnExport" title="Save an HTML report you can open without this program" disabled>
+          <span class="ico">&#128190;</span><span class="lbl">HTML<br>report</span>
+        </button>
+        <button class="btn" id="btnPrint" title="Print or save as PDF (Ctrl+P)" disabled>
+          <span class="ico">&#128424;</span><span class="lbl">Print<br>/ PDF</span>
+        </button>
+      </div>
+      <div class="rlabel">Export</div>
+    </div>
+  </div>
+
+  <!-- --------------------------------------------------------- file bars -->
+  <div class="paths">
+    <div class="pathbox left" id="dropLeft">
+      <span class="tag">BEFORE</span>
+      <span class="fname empty" id="nameLeft">Previous version (the one you submitted)</span>
+      <span class="meta" id="metaLeft"></span>
+      <button class="pick" id="pickLeft">...</button>
+      <input type="file" id="fileLeft" hidden accept=".docx,.pptx,.txt,.md,.csv,.tex">
+    </div>
+    <button class="swap" id="btnSwap" title="Swap the two documents">&#8646;</button>
+    <div class="pathbox right" id="dropRight">
+      <span class="tag">AFTER</span>
+      <span class="fname empty" id="nameRight">New version (the revised one)</span>
+      <span class="meta" id="metaRight"></span>
+      <button class="pick" id="pickRight">...</button>
+      <input type="file" id="fileRight" hidden accept=".docx,.pptx,.txt,.md,.csv,.tex">
+    </div>
+  </div>
+
+  <div class="findbar" id="findbar" hidden>
+    <span>&#128269;</span>
+    <input type="text" id="findInput" placeholder="Find in both documents...">
+    <span class="count" id="findCount"></span>
+    <button class="btn small" id="findPrev"><span class="ico">&#9650;</span></button>
+    <button class="btn small" id="findNext"><span class="ico">&#9660;</span></button>
+    <button class="btn small" id="findClose"><span class="ico">&times;</span><span class="lbl">Close</span></button>
+  </div>
+
+  <!-- -------------------------------------------------------------- body -->
+  <div class="body" id="body">
+    <div class="minimap" id="minimap" title="Change map: click to jump"></div>
+    <div class="scroller" id="scroller">
+      <div class="sticky-section" id="stickySection"></div>
+      <div class="grid" id="grid">
+        <div class="welcome" id="welcome">
+          <div class="card">
+            <h2>Compare two versions of your thesis</h2>
+            <p>Load the version you submitted and the version with the feedback applied.
+               The program marks, paragraph by paragraph, what was removed, what was
+               added and what was rewritten &mdash; down to the individual words inside
+               each paragraph.</p>
+            <ol>
+              <li>Pick the <b>BEFORE</b> document with the <kbd>...</kbd> button (or drop it there).</li>
+              <li>Pick the <b>AFTER</b> document.</li>
+              <li>Walk through the changes with <kbd>F8</kbd> / <kbd>F7</kbd>.</li>
+            </ol>
+            <p style="margin:0">Works with <b>.docx</b>, <b>.pptx</b> and text files.
+               Nothing leaves your computer: everything runs locally.</p>
+            <div class="recents" id="recents" hidden>
+              <h4>Recent comparisons</h4>
+              <div id="recentsList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes-panel" id="notesPanel" hidden>
+      <h3>&#128172; Comments in the documents
+        <button id="notesClose" title="Close">&times;</button>
+      </h3>
+      <div class="notes-list" id="notesList"></div>
+    </div>
+  </div>
+
+  <!-- --------------------------------------------------------- statusbar -->
+  <div class="statusbar">
+    <span class="chip"><i class="dot del"></i> <b id="stDel">0</b> paragraphs removed</span>
+    <span class="chip"><i class="dot ins"></i> <b id="stIns">0</b> added</span>
+    <span class="chip"><i class="dot chg"></i> <b id="stChg">0</b> rewritten</span>
+    <span class="chip"><i class="dot fmt"></i> <b id="stFmt">0</b> formatting only</span>
+    <span class="chip" id="stBlocks"></span>
+    <span class="spacer"></span>
+    <span id="stSim"></span>
+    <span id="stLines"></span>
+    <span id="stTime"></span>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="box"><div class="spinner"></div><span id="overlayText">Working...</span></div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
